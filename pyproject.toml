@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rainier-twin"
+version = "0.1.0"
+description = "Mt. Rainier multi-sensor digital twin — map generation suite"
+requires-python = ">=3.11"
+readme = "README.md"
+
+# Runtime dependencies are managed by pixi (conda-forge + PyPI).
+# List only what pip-installing the package alone requires.
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+]
+
+[project.urls]
+Homepage = "https://github.com/UW-ESS/mt-rainier-smart-sensing"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["rainier_twin*"]

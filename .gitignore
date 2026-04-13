@@ -1,0 +1,43 @@
+# ── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# ── Build / dist ─────────────────────────────────────────────────────────────
+build/
+dist/
+*.egg-info/
+*.egg
+.eggs/
+
+# ── pixi ─────────────────────────────────────────────────────────────────────
+.pixi/
+
+# ── Data (downloaded by 01_fetch_data.py — do not commit large files) ────────
+data/
+# Keep the surface event CSV that ships with the repo
+!surface_events_enveloc_located_2025.csv
+
+# ── Outputs (generated figures, GIFs, HTML) ──────────────────────────────────
+outputs/
+# But keep the interactive HTML template
+!mt_rainier_multi_sensor_digital_twin.html
+
+# ── Editors / OS ─────────────────────────────────────────────────────────────
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ── Jupyter ───────────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ── Environment files (managed by pixi, not conda/venv) ──────────────────────
+.venv/
+venv/
+env/

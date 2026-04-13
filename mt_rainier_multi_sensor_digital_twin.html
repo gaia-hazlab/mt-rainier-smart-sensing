@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mt. Rainier Multi-Sensor Digital Twin</title>
+<style>
+:root {
+  --color-background-primary: #ffffff;
+  --color-background-secondary: #f5f4f0;
+  --color-background-tertiary: #edecea;
+  --color-text-primary: #1a1a1a;
+  --color-text-secondary: #6b6b6b;
+  --color-text-info: #185FA5;
+  --color-border-tertiary: rgba(0,0,0,0.15);
+  --color-border-secondary: rgba(0,0,0,0.3);
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --map-bg: #edecea;
+  --glow-seis: #3B8BD4;
+  --glow-infra: #9F6BD4;
+  --glow-das: #22D68A;
+  --glow-met: #5DCAA5;
+  --glow-river: #42A5F5;
+  --glow-eq: #E24B4A;
+  --glow-surf: #EF9F27;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background-primary: #1a1a1a;
+    --color-background-secondary: #2a2a28;
+    --color-background-tertiary: #222220;
+    --color-text-primary: #e8e6de;
+    --color-text-secondary: #9c9a92;
+    --color-text-info: #85B7EB;
+    --color-border-tertiary: rgba(255,255,255,0.12);
+    --color-border-secondary: rgba(255,255,255,0.25);
+    --map-bg: #1e1e1c;
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+body { font-family: var(--font-sans); background: var(--color-background-tertiary); padding: 20px; display: flex; justify-content: center; }
+.map-wrap { position: relative; width: 100%; max-width: 780px; border-radius: var(--border-radius-lg); overflow: hidden; background: var(--map-bg); border: 0.5px solid var(--color-border-tertiary); }
+.map-svg { display: block; width: 100%; }
+.step-bar { display: flex; gap: 4px; padding: 12px 16px; align-items: center; }
+.step-dot { width: 28px; height: 5px; border-radius: 3px; background: var(--color-border-tertiary); cursor: pointer; transition: all 0.3s; flex-shrink: 0; }
+.step-dot.active { background: var(--color-text-info); width: 40px; }
+.step-dot.visited { background: var(--color-border-secondary); }
+.narr { padding: 0 16px 14px; min-height: 66px; }
+.narr h3 { font-size: 15px; font-weight: 500; color: var(--color-text-primary); margin: 0 0 4px; }
+.narr p { font-size: 13px; color: var(--color-text-secondary); line-height: 1.5; margin: 0; }
+.nav-row { display: flex; gap: 8px; padding: 0 16px 14px; }
+.nav-btn { font-size: 13px; padding: 6px 18px; border-radius: var(--border-radius-md); cursor: pointer; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); transition: all 0.15s; font-family: var(--font-sans); }
+.nav-btn:hover { background: var(--color-background-secondary); }
+.nav-btn:active { transform: scale(0.97); }
+.nav-btn.primary { background: var(--color-text-info); color: #fff; border-color: transparent; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 16px 12px; }
+.leg-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--color-text-secondary); }
+.leg-sym { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.leg-line { width: 18px; height: 3px; border-radius: 2px; flex-shrink: 0; }
+.layer { transition: opacity 0.6s ease; }
+.layer.hidden { opacity: 0; pointer-events: none; }
+.das-glow { filter: drop-shadow(0 0 3px rgba(34,214,138,0.5)); }
+.stat-row { display: flex; gap: 8px; padding: 4px 16px 10px; flex-wrap: wrap; }
+.stat { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 6px 12px; }
+.stat-n { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+.stat-l { font-size: 11px; color: var(--color-text-secondary); }
+</style>
+</head>
+<body>
+<div class="map-wrap">
+  <svg class="map-svg" viewBox="0 0 680 520" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="summit"><stop offset="0%" stop-color="#fff" stop-opacity="0.15"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="eq-glow"><stop offset="0%" stop-color="#E24B4A" stop-opacity="0.08"/><stop offset="100%" stop-color="#E24B4A" stop-opacity="0"/></radialGradient>
+      <radialGradient id="surf-glow"><stop offset="0%" stop-color="#EF9F27" stop-opacity="0.1"/><stop offset="100%" stop-color="#EF9F27" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect x="0" y="0" width="680" height="520" fill="none"/>
+    <g id="topo-lines" opacity="0.08">
+      <ellipse cx="342" cy="246" rx="120" ry="100" fill="none" stroke="var(--color-text-primary)" stroke-width="0.5"/>
+      <ellipse cx="342" cy="246" rx="90" ry="75" fill="none" stroke="var(--color-text-primary)" stroke-width="0.5"/>
+      <ellipse cx="342" cy="246" rx="60" ry="50" fill="none" stroke="var(--color-text-primary)" stroke-width="0.5"/>
+      <ellipse cx="342" cy="246" rx="35" ry="28" fill="none" stroke="var(--color-text-primary)" stroke-width="0.4"/>
+    </g>
+    <circle cx="342" cy="246" r="50" fill="url(#summit)"/>
+    <text x="342" y="242" text-anchor="middle" font-size="11" font-weight="500" fill="var(--color-text-primary)" opacity="0.5" font-family="var(--font-sans)">Mt. Rainier</text>
+    <text x="342" y="256" text-anchor="middle" font-size="9" fill="var(--color-text-secondary)" opacity="0.4" font-family="var(--font-sans)">4,392 m</text>
+    <g id="layer-seis" class="layer hidden"></g>
+    <g id="layer-infra" class="layer hidden"></g>
+    <g id="layer-das" class="layer hidden"></g>
+    <g id="layer-met" class="layer hidden"></g>
+    <g id="layer-river" class="layer hidden"></g>
+    <g id="layer-eq" class="layer hidden"></g>
+    <g id="layer-surf" class="layer hidden"></g>
+    <text x="16" y="510" font-size="9" fill="var(--color-text-secondary)" opacity="0.3" font-family="var(--font-sans)">46.5°N — 47.15°N · 122.3°W — 121.4°W</text>
+    <text x="664" y="510" text-anchor="end" font-size="9" fill="var(--color-text-secondary)" opacity="0.3" font-family="var(--font-sans)">CRESST · Denolle Group · UW ESS</text>
+  </svg>
+  <div class="step-bar" id="step-bar"></div>
+  <div class="narr" id="narr"></div>
+  <div class="stat-row" id="stats"></div>
+  <div class="legend" id="legend"></div>
+  <div class="nav-row">
+    <button class="nav-btn" id="btn-prev" onclick="goStep(currentStep-1)">Back</button>
+    <button class="nav-btn primary" id="btn-next" onclick="goStep(currentStep+1)">Next</button>
+    <span style="flex:1"></span>
+    <button class="nav-btn" onclick="goStep(8)">Show all</button>
+  </div>
+</div>
+<script>
+const D={seis:[[46.90305,-121.94419,"CC","RUSH"],[47.1139,-122.0447,"Z2","K163"],[46.918303,-122.048695,"CC","PR02"],[46.941914,-121.671465,"UW","FMW"],[46.79414,-121.91438,"CC","GNOB"],[47.0777,-121.7105,"C0","PALI"],[46.7506,-121.8096,"UW","LO2"],[46.740208,-121.916966,"CC","GTWY"],[46.910103,-122.037586,"CC","PR01"],[46.86683,-121.95329,"CC","SIFT"],[46.841723,-121.948863,"CC","PR05"],[46.80435,-121.84948,"CC","TABR"],[46.7957,-121.88423,"CC","TAVI"],[46.859032,-121.642592,"CC","PANH"],[46.76645,-122.19329,"CC","ELBE"],[47.041489,-122.273727,"UW","GHW"],[46.96636,-121.98328,"CC","VOIT"],[47.11343,-121.61437,"CC","GRWR"],[46.83557,-121.73318,"UW","RCM"],[46.903433,-122.032691,"CC","PR03"],[46.929773,-121.988592,"CC","PR04"],[46.750599,-121.809601,"UW","LON"],[46.9977,-122.1753,"CC","TRON"],[46.988155,-121.961026,"CC","CRBN"],[46.93441,-121.50026,"CC","CRYS"],[46.850849,-121.792953,"UW","STAR"],[46.98832,-122.00541,"CC","CARB"],[47.00989,-121.67369,"CC","LONE"],[46.789,-121.853,"CC","ARAT"],[46.81858,-121.8425,"UW","RER"],[46.730263,-121.857381,"CC","KAUT"],[46.87083,-121.73231,"UW","RCS"],[46.786441,-121.742195,"CC","PARA"],[46.963747,-122.080535,"CC","STYX"],[46.76041,-122.03856,"CC","KAVK"],[46.899719,-121.815331,"CC","OBSR"],[47.04005,-121.59674,"CC","SUNT"],[46.78003,-121.8851,"CC","WOW"],[46.8081,-121.77568,"CC","MILD"],[46.731288,-121.5713,"CC","OPCH"],[46.79798,-121.82875,"CC","COPP"]],
+infra:[[47.04005,-121.59674,"CC","SUNT"],[46.731288,-121.5713,"CC","OPCH"],[46.78003,-121.8851,"CC","WOW"],[47.00989,-121.67369,"CC","LONR"],[46.730263,-121.857381,"CC","KAUT"],[46.81858,-121.8425,"UW","RER"],[46.988155,-121.961026,"CC","CRBN"],[46.841723,-121.948863,"CC","PR05"],[46.80435,-121.84948,"CC","TABR"],[46.740208,-121.916966,"CC","GTWY"],[47.0777,-121.7105,"C0","PALI"],[46.79798,-121.82875,"CC","COPP"],[46.8081,-121.77568,"CC","MILD"],[46.789,-121.853,"CC","ARAT"],[46.786441,-121.742195,"CC","PARA"],[46.903433,-122.032691,"CC","PR03"],[46.7957,-121.88423,"CC","TAVI"],[46.86683,-121.95329,"CC","SIFT"],[46.929773,-121.988592,"CC","PR04"],[47.00989,-121.67369,"CC","LONE"],[46.963747,-122.080535,"CC","STYX"]],
+stream:[[47.060386,-121.605652],[46.903716,-122.035109],[47.03924,-122.20787],[46.752608,-122.083719],[47.027881,-122.032611],[46.74424,-122.14453],[47.139546,-122.092613],[47.127327,-121.802604],[46.880937,-122.279003]],
+precip:[[47.11556,-121.59556],[46.9025,-121.55444],[46.73111,-121.57111],[47.06083,-122.182],[46.866,-122.27267],[46.90389,-122.03389],[47.02806,-122.03139],[46.75278,-122.0825],[47.13972,-122.09139],[47.14139,-121.93556],[47.13389,-121.63694],[46.75522,-122.10975],[46.7491,-121.8119],[46.89861,-121.61889],[46.72944,-121.85639]],
+snotel:[[46.78265,-121.74765],[47.0444,-121.94032],[47.01872,-121.46464],[47.06565,-121.59],[46.90585,-121.4827],[46.92833,-121.95232],[46.86954,-121.5343],[46.64336,-121.83044]],
+eq:[[46.854,-121.86,2.5],[46.852,-121.761,1.3],[46.852,-121.766,1.5],[46.852,-121.764,2.0],[46.973,-122.213,1.7],[47.148,-121.999,2.2],[47.149,-121.999,2.5],[46.868,-121.755,2.2],[46.733,-122.15,2.8],[46.87,-121.76,2.2],[46.85,-121.757,1.9],[46.851,-121.769,1.9],[46.86,-121.758,1.6],[46.855,-121.754,2.3],[46.849,-121.768,2.0],[46.857,-121.765,2.3],[46.852,-121.764,2.3],[46.844,-121.763,2.4],[46.85,-121.767,2.0],[46.799,-121.55,2.0],[46.738,-121.93,2.0],[46.909,-121.95,2.0],[46.651,-121.927,2.5],[46.975,-122.21,1.2],[46.976,-122.219,1.3],[46.974,-122.21,1.1],[46.971,-122.205,1.2],[46.974,-122.23,1.2],[46.972,-122.216,1.3],[46.98,-122.243,1.5],[46.975,-122.222,1.6],[46.974,-122.212,1.8],[46.941,-121.969,1.8],[46.971,-122.242,1.3],[46.974,-122.214,1.5],[46.851,-121.77,1.5],[46.898,-121.918,1.6],[46.968,-122.215,1.4],[46.845,-121.77,1.5],[46.845,-121.769,1.5],[46.846,-121.766,1.3],[46.869,-121.751,1.7],[46.846,-121.769,1.5],[46.846,-121.768,1.4],[46.846,-121.767,1.7],[46.857,-121.754,1.3],[46.847,-121.77,1.4],[46.863,-121.755,1.6],[46.848,-121.768,1.4],[46.856,-121.759,1.8],[46.85,-121.755,1.6],[46.857,-121.759,1.6],[46.851,-121.769,1.5],[46.855,-121.758,1.7],[46.849,-121.766,1.7],[46.853,-121.757,1.4],[46.853,-121.768,1.6],[46.855,-121.767,1.6],[46.855,-121.766,1.3],[46.855,-121.766,1.3],[46.847,-121.76,1.6],[46.86,-121.764,1.3],[46.854,-121.76,1.5],[46.849,-121.757,1.4],[46.853,-121.766,1.4],[46.878,-121.888,1.7],[46.851,-121.769,1.4],[46.858,-121.764,1.5],[46.849,-121.761,1.6],[46.849,-121.76,1.6],[46.852,-121.758,1.5],[46.851,-121.76,1.6],[46.971,-122.218,1.4],[46.982,-122.252,1.6],[46.981,-122.235,1.4],[46.963,-122.242,1.7],[46.968,-122.222,1.6],[46.971,-122.242,1.4],[46.525,-121.82,1.8],[46.976,-122.203,1.8],[46.81,-121.915,1.6],[46.976,-122.245,1.6],[46.748,-121.891,1.7],[46.84,-121.763,1.6],[46.982,-122.242,1.8],[46.843,-121.931,1.5],[46.965,-122.231,1.4],[46.97,-122.224,1.8],[46.971,-122.247,1.9],[47.065,-121.947,1.8],[46.978,-122.213,1.7],[46.983,-122.242,1.5]],
+surf:[[46.867,-121.6131,0.48],[46.8379,-121.7765,0.58],[46.8511,-121.7425,0.46],[46.8574,-121.784,0.52],[46.8679,-121.7894,0.61],[46.8528,-121.7438,0.6],[46.8574,-121.7725,0.49],[46.8876,-121.7235,0.46],[46.8494,-121.6971,0.55],[46.8713,-121.7748,0.51],[46.8579,-121.7769,0.58],[46.8494,-121.7422,0.58],[46.8706,-121.777,0.65],[46.8385,-121.7392,0.57],[46.871,-121.7726,0.53],[46.8689,-121.755,0.5],[46.8574,-121.7423,0.61],[46.8706,-121.7399,0.62],[46.8622,-121.7564,0.51],[46.8709,-121.7511,0.55],[46.9389,-121.7915,0.6],[46.8846,-121.8161,0.55],[46.8438,-121.7332,0.57],[46.8438,-121.7734,0.56],[46.8214,-121.7658,0.54],[46.8438,-121.755,0.53],[46.8579,-121.803,0.47],[46.8685,-121.7627,0.5],[46.8584,-121.7799,0.56],[46.8685,-121.7677,0.53],[46.8438,-121.7011,0.55],[46.8855,-121.7769,0.51],[46.8579,-121.7872,0.54],[46.8528,-121.7658,0.48],[46.8381,-121.8107,0.5],[46.8762,-121.784,0.55],[46.8981,-121.784,0.5],[46.8498,-121.7308,0.55],[46.8546,-121.7597,0.58],[46.8713,-121.7979,0.57],[46.8485,-121.7799,0.61],[46.8379,-121.7534,0.59],[46.8762,-121.7228,0.52],[46.8397,-121.7725,0.54],[46.8574,-121.7564,0.49],[46.8487,-121.7517,0.53],[46.8546,-121.7308,0.53],[46.8622,-121.8105,0.56],[46.8846,-121.7642,0.54],[46.8678,-121.7425,0.51],[46.8691,-121.7806,0.45],[46.8438,-121.755,0.6],[46.8463,-121.7438,0.6],[46.8485,-121.7799,0.6],[46.8689,-121.7322,0.53],[46.8574,-121.7478,0.51],[46.8689,-121.7614,0.54],[46.8625,-121.7386,0.54],[46.871,-121.7517,0.48],[46.8685,-121.7677,0.55],[46.871,-121.7287,0.53],[46.8546,-121.755,0.56],[46.8689,-121.755,0.57],[46.8574,-121.7478,0.53],[46.8528,-121.7423,0.57],[46.8381,-121.7899,0.55],[46.8523,-121.7257,0.51],[46.8574,-121.7517,0.56],[46.8579,-121.7878,0.56],[46.8126,-121.7195,0.61],[46.8584,-121.7623,0.56],[46.871,-121.7534,0.47],[46.8574,-121.7734,0.52],[46.8679,-121.7658,0.51],[46.8721,-121.7748,0.53],[46.871,-121.7403,0.51],[46.8546,-121.7564,0.57],[46.8498,-121.7979,0.49],[46.8397,-121.7765,0.51],[46.8379,-121.6891,0.55],[46.8381,-121.7769,0.47],[46.8271,-121.7823,0.56],[46.8574,-121.7478,0.52],[46.871,-121.7517,0.48],[46.871,-121.7701,0.51],[46.8637,-121.7614,0.56],[46.8528,-121.7842,0.57],[46.8574,-121.7564,0.52],[46.871,-121.7135,0.49],[46.8591,-121.7738,0.6],[46.8515,-121.7982,0.56],[46.8282,-121.7352,0.57],[46.8574,-121.7623,0.54],[47.0282,-121.6449,0.6],[46.8546,-121.7957,0.57],[46.8574,-121.7593,0.47],[46.8762,-121.7743,0.45],[46.871,-121.7701,0.48],[46.871,-121.7283,0.54],[46.8702,-121.7517,0.64],[46.871,-121.7317,0.5],[46.8454,-121.7765,0.51],[46.848,-121.7979,0.47]],
+das:[[46.78586,-121.73694],[46.78334,-121.74115],[46.78383,-121.74476],[46.78196,-121.74777],[46.78233,-121.7501],[46.77945,-121.74853],[46.77968,-121.74478],[46.77896,-121.74023],[46.77889,-121.74397],[46.77751,-121.74454],[46.77413,-121.74925],[46.77646,-121.7542],[46.77842,-121.7586],[46.77545,-121.76298],[46.77171,-121.76659],[46.76964,-121.77288],[46.77273,-121.77461],[46.77555,-121.76807],[46.77964,-121.76254],[46.7826,-121.76434],[46.78001,-121.77155],[46.78002,-121.77816],[46.77872,-121.78325],[46.77684,-121.78821],[46.77769,-121.78242],[46.77456,-121.78433],[46.77316,-121.78531],[46.77089,-121.79101],[46.76657,-121.79116],[46.76412,-121.79707],[46.76227,-121.80232],[46.75862,-121.80546],[46.75437,-121.80673],[46.75413,-121.811],[46.75172,-121.81222],[46.74958,-121.81404],[46.74667,-121.81941],[46.74232,-121.82347],[46.73847,-121.82788],[46.73517,-121.83041],[46.73081,-121.8324],[46.73261,-121.83822],[46.73492,-121.84306],[46.7353,-121.85025],[46.73637,-121.85702],[46.73581,-121.86401],[46.73443,-121.87014],[46.73541,-121.87585],[46.7393,-121.8803],[46.74064,-121.88529],[46.7411,-121.89118],[46.74222,-121.89893],[46.7401,-121.90615],[46.73935,-121.91238]],
+road:[[46.75972,-122.03986],[46.75988,-122.03594],[46.75758,-122.02642],[46.75693,-122.01344],[46.75693,-122.00674],[46.7571,-121.99462],[46.75727,-121.98322],[46.75613,-121.97264],[46.75511,-121.96275],[46.75546,-121.95178],[46.75268,-121.94263],[46.7505,-121.93329],[46.74782,-121.92551],[46.74258,-121.92182],[46.74078,-121.91526],[46.73933,-121.90866],[46.74233,-121.89996],[46.74119,-121.88985],[46.74042,-121.8832],[46.73704,-121.87737],[46.73438,-121.87021],[46.73575,-121.86282],[46.73608,-121.85551],[46.73481,-121.84581],[46.7339,-121.83845],[46.73092,-121.83382],[46.73466,-121.83119],[46.73924,-121.82721],[46.74395,-121.82199],[46.74919,-121.8168],[46.75221,-121.81199],[46.75413,-121.811],[46.75488,-121.80647],[46.76054,-121.80447],[46.76356,-121.79835],[46.76653,-121.79126],[46.77119,-121.79],[46.77345,-121.78469],[46.77421,-121.78453],[46.77689,-121.78223],[46.77688,-121.7883],[46.77985,-121.78127],[46.77951,-121.77534],[46.78213,-121.76584],[46.78028,-121.76187],[46.77472,-121.76922],[46.77164,-121.77663],[46.77061,-121.76936],[46.7749,-121.7631],[46.77763,-121.75794],[46.77524,-121.75279],[46.77562,-121.74641],[46.77802,-121.74432],[46.77898,-121.73969],[46.77913,-121.74605],[46.78093,-121.7476],[46.78354,-121.75031],[46.78169,-121.74518],[46.78458,-121.74299],[46.78549,-121.73817]]};
+
+const W=680,H=520,PAD=30;
+const LAT_MIN=46.5,LAT_MAX=47.15,LON_MIN=-122.3,LON_MAX=-121.4;
+function px(lat,lon){
+  const x=PAD+(lon-LON_MIN)/(LON_MAX-LON_MIN)*(W-2*PAD);
+  const y=PAD+(LAT_MAX-lat)/(LAT_MAX-LAT_MIN)*(H-2*PAD);
+  return[x,y];
+}
+
+const svg=document.querySelector('.map-svg');
+const ns='http://www.w3.org/2000/svg';
+
+function el(tag,attrs,parent){
+  const e=document.createElementNS(ns,tag);
+  for(const[k,v] of Object.entries(attrs))e.setAttribute(k,v);
+  if(parent)parent.appendChild(e);
+  return e;
+}
+
+const gSeis=document.getElementById('layer-seis');
+D.seis.forEach(s=>{
+  const[x,y]=px(s[0],s[1]);
+  el('polygon',{points:`${x},${y-6} ${x-5.5},${y+4} ${x+5.5},${y+4}`,fill:'var(--glow-seis)',stroke:'var(--glow-seis)','stroke-width':'0.5',opacity:'0.85'},gSeis);
+});
+
+const gInfra=document.getElementById('layer-infra');
+D.infra.forEach(s=>{
+  const[x,y]=px(s[0],s[1]);
+  el('rect',{x:x-4.5,y:y-4.5,width:9,height:9,rx:'1',transform:`rotate(45 ${x} ${y})`,fill:'var(--glow-infra)',stroke:'var(--glow-infra)','stroke-width':'0.5',opacity:'0.85'},gInfra);
+});
+
+const gDas=document.getElementById('layer-das');
+let dasPath='M';
+D.das.forEach((p,i)=>{
+  const[x,y]=px(p[0],p[1]);
+  dasPath+=(i===0?'':' L')+`${x.toFixed(1)} ${y.toFixed(1)}`;
+});
+el('path',{d:dasPath,fill:'none',stroke:'var(--glow-das)','stroke-width':'3',opacity:'0.9','stroke-linecap':'round','stroke-linejoin':'round',class:'das-glow'},gDas);
+el('path',{d:dasPath,fill:'none',stroke:'#fff','stroke-width':'0.8',opacity:'0.4','stroke-linecap':'round','stroke-linejoin':'round'},gDas);
+
+let roadPath='M';
+D.road.forEach((p,i)=>{
+  const[x,y]=px(p[0],p[1]);
+  roadPath+=(i===0?'':' L')+`${x.toFixed(1)} ${y.toFixed(1)}`;
+});
+el('path',{d:roadPath,fill:'none',stroke:'var(--glow-das)','stroke-width':'1.5',opacity:'0.35','stroke-dasharray':'4 3','stroke-linecap':'round'},gDas);
+
+const gMet=document.getElementById('layer-met');
+D.precip.forEach(s=>{
+  const[x,y]=px(s[0],s[1]);
+  el('circle',{cx:x,cy:y,r:'4',fill:'var(--glow-met)',opacity:'0.8'},gMet);
+});
+D.snotel.forEach(s=>{
+  const[x,y]=px(s[0],s[1]);
+  el('circle',{cx:x,cy:y,r:'5',fill:'none',stroke:'#81D4FA','stroke-width':'1.5',opacity:'0.8'},gMet);
+  el('circle',{cx:x,cy:y,r:'2',fill:'#81D4FA',opacity:'0.6'},gMet);
+});
+
+const gRiver=document.getElementById('layer-river');
+D.stream.forEach(s=>{
+  const[x,y]=px(s[0],s[1]);
+  el('path',{d:`M${x},${y-5}C${x-3},${y-1} ${x-3},${y+2} ${x},${y+5}C${x+3},${y+2} ${x+3},${y-1} ${x},${y-5}Z`,fill:'var(--glow-river)',opacity:'0.85'},gRiver);
+});
+
+const gEq=document.getElementById('layer-eq');
+el('circle',{cx:342,cy:246,r:'120',fill:'url(#eq-glow)'},gEq);
+D.eq.forEach(e=>{
+  const[x,y]=px(e[0],e[1]);
+  const r=Math.max(1.5,e[2]*2);
+  el('circle',{cx:x,cy:y,r:r,fill:'var(--glow-eq)',opacity:String(0.3+e[2]*0.15)},gEq);
+});
+
+const gSurf=document.getElementById('layer-surf');
+el('circle',{cx:342,cy:246,r:'100',fill:'url(#surf-glow)'},gSurf);
+D.surf.forEach(s=>{
+  const[x,y]=px(s[0],s[1]);
+  const op=0.3+s[2]*0.8;
+  el('circle',{cx:x,cy:y,r:'3.5',fill:'var(--glow-surf)',opacity:String(Math.min(op,0.9))},gSurf);
+});
+
+const steps=[
+  {title:"The sleeping giant",desc:"Mount Rainier, the most dangerous volcano in the Cascades. 80,000 people live in lahar zones. Monitoring this mountain is a matter of life and safety.",layers:[],stats:[]},
+  {title:"Listening to the ground",desc:"50 seismometers from the PNSN and Cascades Volcano Observatory form the backbone — detecting earthquakes, tremor, and volcanic unrest beneath the surface.",layers:['seis'],stats:[{n:'50',l:'Seismometers'}],leg:[{c:'var(--glow-seis)',s:'tri',l:'Seismic station'}]},
+  {title:"Hearing the atmosphere",desc:"21 infrasound sensors detect pressure waves from explosions, lahars, rockfalls, and debris flows — signals that travel through air, not rock.",layers:['seis','infra'],stats:[{n:'21',l:'Infrasound sensors'}],leg:[{c:'var(--glow-seis)',s:'tri',l:'Seismic'},{c:'var(--glow-infra)',s:'dia',l:'Infrasound'}]},
+  {title:"A fiber optic nervous system",desc:"22 km of fiber optic cable (DAS) along the Paradise road turns telecom infrastructure into 4,000+ virtual sensors — detecting vibrations with meter-scale resolution from summit to valley.",layers:['seis','infra','das'],stats:[{n:'22 km',l:'DAS fiber'},{n:'4,494',l:'Virtual sensors'}],leg:[{c:'var(--glow-seis)',s:'tri',l:'Seismic'},{c:'var(--glow-infra)',s:'dia',l:'Infrasound'},{c:'var(--glow-das)',s:'line',l:'DAS cable'}]},
+  {title:"Weather and snowpack",desc:"15 precipitation gauges and 8 SNOTEL snow monitoring stations track the water and energy inputs that drive erosion, flooding, and lahars.",layers:['seis','infra','das','met'],stats:[{n:'15',l:'Precip gauges'},{n:'8',l:'SNOTEL'}],leg:[{c:'var(--glow-met)',s:'dot',l:'Precipitation'},{c:'#81D4FA',s:'ring',l:'SNOTEL'}]},
+  {title:"The river pulse",desc:"9 USGS streamflow gages measure river discharge — the signal that connects upslope erosion to downstream flood hazard and sediment transport.",layers:['seis','infra','das','met','river'],stats:[{n:'9',l:'Stream gages'}],leg:[{c:'var(--glow-river)',s:'drop',l:'Streamflow gage'}]},
+  {title:"What we detect: earthquakes",desc:"1,939 earthquakes detected in 2025 alone (mag -0.7 to 2.8), concentrated beneath the edifice. Volcano-tectonic seismicity is the vital sign of a restless system.",layers:['seis','eq'],stats:[{n:'1,939',l:'Earthquakes (2025)'},{n:'2.8',l:'Max magnitude'}],leg:[{c:'var(--glow-eq)',s:'dot',l:'Earthquake (size = mag)'}]},
+  {title:"What we discover: surface hazards",desc:"601 surface events — rockfalls, avalanches, lahars — detected by a deep learning classifier and located with an envelope cross-correlation method. Previously invisible hazards, now cataloged.",layers:['seis','surf'],stats:[{n:'601',l:'Surface events'},{n:'2025',l:'Detection year'}],leg:[{c:'var(--glow-surf)',s:'dot',l:'Surface event'}]},
+  {title:"The integrated digital twin",desc:"When every sensor type works together, we see the mountain as a living system: tectonic stress, surface collapse, water flow, weather forcing — all connected. This is the foundation of a mountain-to-sea digital twin.",layers:['seis','infra','das','met','river','eq','surf'],stats:[{n:'6',l:'Sensor types'},{n:'2,540+',l:'Detections'},{n:'4,500+',l:'Sensing channels'}],leg:[{c:'var(--glow-seis)',s:'tri',l:'Seismic'},{c:'var(--glow-infra)',s:'dia',l:'Infrasound'},{c:'var(--glow-das)',s:'line',l:'DAS'},{c:'var(--glow-met)',s:'dot',l:'Weather'},{c:'var(--glow-river)',s:'drop',l:'River'},{c:'var(--glow-eq)',s:'dot2',l:'Earthquake'},{c:'var(--glow-surf)',s:'dot3',l:'Surface'}]}
+];
+
+let currentStep=0;
+const layerMap={seis:'layer-seis',infra:'layer-infra',das:'layer-das',met:'layer-met',river:'layer-river',eq:'layer-eq',surf:'layer-surf'};
+
+function goStep(n){
+  n=Math.max(0,Math.min(n,steps.length-1));
+  currentStep=n;
+  const step=steps[n];
+  Object.keys(layerMap).forEach(k=>{
+    const el=document.getElementById(layerMap[k]);
+    if(step.layers.includes(k)){el.classList.remove('hidden');}
+    else{el.classList.add('hidden');}
+  });
+  document.querySelectorAll('.step-dot').forEach((d,i)=>{
+    d.className='step-dot'+(i===n?' active':(i<n?' visited':''));
+  });
+  document.getElementById('narr').innerHTML=`<h3>${step.title}</h3><p>${step.desc}</p>`;
+  const statsEl=document.getElementById('stats');
+  statsEl.innerHTML=(step.stats||[]).map(s=>`<div class="stat"><span class="stat-n">${s.n}</span> <span class="stat-l">${s.l}</span></div>`).join('');
+  const legEl=document.getElementById('legend');
+  legEl.innerHTML=(step.leg||[]).map(l=>{
+    if(l.s==='tri')return`<span class="leg-item"><svg width="12" height="10"><polygon points="6,1 1,9 11,9" fill="${l.c}"/></svg>${l.l}</span>`;
+    if(l.s==='dia')return`<span class="leg-item"><svg width="10" height="10"><rect x="1" y="1" width="7" height="7" rx="1" transform="rotate(45 5 5)" fill="${l.c}"/></svg>${l.l}</span>`;
+    if(l.s==='line')return`<span class="leg-item"><span class="leg-line" style="background:${l.c}"></span>${l.l}</span>`;
+    if(l.s==='dot')return`<span class="leg-item"><span class="leg-sym" style="background:${l.c};border-radius:50%"></span>${l.l}</span>`;
+    if(l.s==='dot2')return`<span class="leg-item"><span class="leg-sym" style="background:${l.c};border-radius:50%;opacity:0.7"></span>${l.l}</span>`;
+    if(l.s==='dot3')return`<span class="leg-item"><span class="leg-sym" style="background:${l.c};border-radius:50%;opacity:0.8"></span>${l.l}</span>`;
+    if(l.s==='ring')return`<span class="leg-item"><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="none" stroke="${l.c}" stroke-width="1.5"/><circle cx="6" cy="6" r="1.5" fill="${l.c}"/></svg>${l.l}</span>`;
+    if(l.s==='drop')return`<span class="leg-item"><svg width="10" height="12"><path d="M5,1C3,5 2,7 5,10C8,7 7,5 5,1Z" fill="${l.c}"/></svg>${l.l}</span>`;
+    return`<span class="leg-item"><span class="leg-sym" style="background:${l.c}"></span>${l.l}</span>`;
+  }).join('');
+  document.getElementById('btn-prev').style.visibility=n===0?'hidden':'visible';
+  document.getElementById('btn-next').textContent=n===steps.length-1?'Restart':'Next';
+  if(n===steps.length-1)document.getElementById('btn-next').onclick=()=>goStep(0);
+  else document.getElementById('btn-next').onclick=()=>goStep(currentStep+1);
+}
+
+const bar=document.getElementById('step-bar');
+steps.forEach((_,i)=>{
+  const d=document.createElement('div');
+  d.className='step-dot';
+  d.onclick=()=>goStep(i);
+  bar.appendChild(d);
+});
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' ')goStep(currentStep+1);
+  if(e.key==='ArrowLeft')goStep(currentStep-1);
+});
+
+goStep(0);
+</script>
+</body>
+</html>

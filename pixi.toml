@@ -1,0 +1,61 @@
+[workspace]
+name = "mt-rainier-digital-twin"
+version = "0.1.0"
+description = "Mt. Rainier multi-sensor digital twin — map generation suite"
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "osx-64", "linux-64", "win-64"]
+
+# ── Conda-forge dependencies ──────────────────────────────────────────────────
+[dependencies]
+python    = ">=3.11,<3.13"
+numpy     = ">=1.24"
+pandas    = ">=2.0"
+matplotlib = ">=3.7"
+scipy     = ">=1.10"
+# Geospatial stack — conda-forge builds are strongly recommended over PyPI
+# for these (they bundle the compiled GDAL/GEOS/PROJ libs)
+rasterio  = ">=1.3"
+fiona     = ">=1.9"
+geopandas = ">=0.14"
+shapely   = ">=2.0"
+pyproj    = ">=3.6"
+# Seismic
+obspy     = ">=1.4"
+# Networking / images
+requests  = ">=2.28"
+pillow    = ">=10.0"
+imageio   = ">=2.28"
+# Hydro / DEM retrieval
+py3dep    = ">=0.16"
+pynhd     = ">=0.16"
+pygeohydro = ">=0.16"
+earthaccess = ">=0.9"
+# pip is needed to install the local package in editable mode
+pip       = ">=23"
+
+# ── Local package (editable install via pip) ─────────────────────────────────
+[pypi-dependencies]
+rainier-twin = { path = ".", editable = true }
+
+# ── Named tasks (run with: pixi run <task>) ───────────────────────────────────
+[tasks]
+# Step 1 — download all remote data (DEM, stations, DAS, river network)
+fetch-data = { cmd = "python scripts/01_fetch_data.py", description = "Download DEM, station GeoJSONs, DAS coords, river network" }
+
+# Step 2 — shaded-relief basemap + NHD river overlay
+basemap = { cmd = "python scripts/02_make_basemap.py", description = "Shaded relief basemap + river network" }
+
+# Step 3 — nine sequential layer maps (one sensor type per step)
+plot-layers = { cmd = "python scripts/03_plot_layers.py", description = "Sequential layer PNGs for slides" }
+
+# Step 4 — single combined digital twin map
+plot-combined = { cmd = "python scripts/04_plot_combined.py", description = "Full integrated digital twin map" }
+
+# Step 5 — bedload transport animated GIF (needs ObsPy + internet for waveforms)
+bedload-gif = { cmd = "python scripts/05_bedload_gif.py", description = "Bedload transport proxy animation" }
+
+# Step 6 — standalone interactive HTML stepper
+html-map = { cmd = "python scripts/06_html_interactive.py", description = "Standalone interactive HTML map" }
+
+# Convenience: run steps 1–4 + 6 (skips bedload GIF which needs heavy downloads)
+maps = { depends-on = ["fetch-data", "basemap", "plot-layers", "plot-combined", "html-map"], description = "Full map pipeline (no bedload GIF)" }
