@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "rainier-twin"
+name = "rainier-sensing"
 version = "0.1.0"
-description = "Mt. Rainier multi-sensor digital twin — map generation suite"
+description = "Mt. Rainier smart sensing — map generation suite"
 requires-python = ">=3.11"
 readme = "README.md"
 
@@ -22,4 +22,4 @@ Homepage = "https://github.com/UW-ESS/mt-rainier-smart-sensing"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["rainier_twin*"]
+include = ["rainier_sensing*"]

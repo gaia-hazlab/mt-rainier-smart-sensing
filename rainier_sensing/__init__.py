@@ -1,5 +1,5 @@
 """
-rainier_twin — Mt. Rainier multi-sensor digital twin map suite.
+rainier_sensing — Mt. Rainier smart sensing map suite.
 
 Sub-modules
 -----------

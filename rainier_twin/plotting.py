@@ -150,6 +150,15 @@ def add_streamflow(ax, df, color="#42A5F5", size=55, zorder=5):
     )
 
 
+def add_tiltmeter(ax, df, color="#D4A017", size=80, zorder=8):
+    """Plot Paros borehole tiltmeter(s) as gold squares."""
+    ax.scatter(
+        df["lon"], df["lat"],
+        marker="s", s=size, c=color, edgecolors="white",
+        linewidth=0.8, alpha=0.95, zorder=zorder, label="Tiltmeter",
+    )
+
+
 def add_earthquakes(ax, df, color="#E24B4A", scale=15, zorder=3):
     sizes = df["magnitude"].clip(lower=0.3) * scale
     ax.scatter(
@@ -168,15 +177,16 @@ def add_surface_events(ax, df, color="#EF9F27", size=18, zorder=3):
     )
 
 
-def add_summit_label(ax, lat, lon, name="Mt. Rainier", elev_m=4392):
-    ax.plot(lon, lat, marker="^", color="white", markersize=8,
-            markeredgecolor="white", markeredgewidth=0.5, zorder=10)
+def add_summit_label(ax, lat, lon, name="Mt. Rainier", elev_m=4392,
+                     color="#1A1A1A", stroke_color="white"):
+    ax.plot(lon, lat, marker="^", color=color, markersize=8,
+            markeredgecolor=color, markeredgewidth=0.5, zorder=10)
     ax.annotate(
         f"{name}\n{elev_m:,} m",
         xy=(lon, lat), xytext=(0, 12),
         textcoords="offset points", ha="center", va="bottom",
-        fontsize=9, fontweight="medium", color="white", alpha=0.7,
-        path_effects=[pe.withStroke(linewidth=2, foreground="#1A1A1A")],
+        fontsize=9, fontweight="medium", color=color, alpha=0.85,
+        path_effects=[pe.withStroke(linewidth=2, foreground=stroke_color)],
         zorder=10,
     )
 
@@ -189,27 +199,32 @@ def add_attribution(ax, text="CRESST · Denolle Group · UW ESS", fontsize=7):
     )
 
 
-def add_title_subtitle(ax, title, subtitle="", fontsize_title=16, fontsize_sub=10):
+def add_title_subtitle(ax, title, subtitle="", fontsize_title=16, fontsize_sub=10,
+                       text_color="white", stroke_color="#1A1A1A",
+                       subtitle_color=None):
+    if subtitle_color is None:
+        subtitle_color = "#AAAAAA" if text_color == "white" else "#555555"
     ax.text(
         0.02, 0.97, title,
         transform=ax.transAxes, ha="left", va="top",
-        fontsize=fontsize_title, fontweight="medium", color="white",
-        path_effects=[pe.withStroke(linewidth=3, foreground="#1A1A1A")],
+        fontsize=fontsize_title, fontweight="medium", color=text_color,
+        path_effects=[pe.withStroke(linewidth=3, foreground=stroke_color)],
         zorder=20,
     )
     if subtitle:
         ax.text(
             0.02, 0.93, subtitle,
             transform=ax.transAxes, ha="left", va="top",
-            fontsize=fontsize_sub, color="#AAAAAA",
-            path_effects=[pe.withStroke(linewidth=2, foreground="#1A1A1A")],
+            fontsize=fontsize_sub, color=subtitle_color,
+            path_effects=[pe.withStroke(linewidth=2, foreground=stroke_color)],
             zorder=20,
         )
 
 
-def build_legend(ax, layers_shown: list[str]):
+def build_legend(ax, layers_shown: list[str], dark_bg: bool = True):
     """Build a compact legend for the layers currently visible."""
     handles = []
+    marker_edge = "white" if dark_bg else "#333333"
     label_map = {
         "seismic":    ("^", "#3B8BD4", "Seismic"),
         "infrasound": ("D", "#9F6BD4", "Infrasound"),
@@ -219,6 +234,7 @@ def build_legend(ax, layers_shown: list[str]):
         "streamflow": ("v", "#42A5F5", "Stream gage"),
         "earthquake": ("o", "#E24B4A", "Earthquake"),
         "surface":    ("o", "#EF9F27", "Surface event"),
+        "tiltmeter":  ("s", "#D4A017", "Tiltmeter"),
     }
     for layer in layers_shown:
         if layer in label_map:
@@ -227,15 +243,24 @@ def build_legend(ax, layers_shown: list[str]):
                 h = Line2D([0], [0], color=c, linewidth=2, label=lab)
             else:
                 h = Line2D([0], [0], marker=m, color="none", markerfacecolor=c,
-                           markeredgecolor="white", markeredgewidth=0.3,
+                           markeredgecolor=marker_edge, markeredgewidth=0.3,
                            markersize=7, label=lab)
             handles.append(h)
 
     if handles:
-        ax.legend(
-            handles=handles, loc="lower left", fontsize=7,
-            frameon=True, framealpha=0.6, facecolor="#1A1A1A",
-            edgecolor="#444444", labelcolor="white",
-            handletextpad=0.4, borderpad=0.4, columnspacing=0.8,
-            ncol=min(len(handles), 4),
-        )
+        if dark_bg:
+            ax.legend(
+                handles=handles, loc="lower left", fontsize=7,
+                frameon=True, framealpha=0.6, facecolor="#1A1A1A",
+                edgecolor="#444444", labelcolor="white",
+                handletextpad=0.4, borderpad=0.4, columnspacing=0.8,
+                ncol=min(len(handles), 4),
+            )
+        else:
+            ax.legend(
+                handles=handles, loc="lower left", fontsize=7,
+                frameon=True, framealpha=0.75, facecolor="white",
+                edgecolor="#BBBBBB", labelcolor="#1A1A1A",
+                handletextpad=0.4, borderpad=0.4, columnspacing=0.8,
+                ncol=min(len(handles), 4),
+            )

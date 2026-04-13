@@ -1,7 +1,7 @@
 [workspace]
-name = "mt-rainier-digital-twin"
+name = "mt-rainier-smart-sensing"
 version = "0.1.0"
-description = "Mt. Rainier multi-sensor digital twin — map generation suite"
+description = "Mt. Rainier smart sensing — map generation suite"
 channels = ["conda-forge"]
 platforms = ["osx-arm64", "osx-64", "linux-64", "win-64"]
 
@@ -35,7 +35,7 @@ pip       = ">=23"
 
 # ── Local package (editable install via pip) ─────────────────────────────────
 [pypi-dependencies]
-rainier-twin = { path = ".", editable = true }
+rainier-sensing = { path = ".", editable = true }
 
 # ── Named tasks (run with: pixi run <task>) ───────────────────────────────────
 [tasks]

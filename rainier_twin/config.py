@@ -62,6 +62,7 @@ COLORS = {
     "streamflow":   "#42A5F5",   # blue drops
     "earthquake":   "#E24B4A",   # red scaled circles
     "surface":      "#EF9F27",   # amber dots
+    "tiltmeter":    "#D4A017",   # gold square — Paros tiltmeter (Longmire)
     "river":        "#5B9BD5",   # muted blue for river lines
     "summit":       "#FFFFFF",   # white label
     "background":   "#1A1A1A",   # dark basemap bg
@@ -81,6 +82,7 @@ SIZES = {
     "river_linewidth":    0.6,
     "eq_scale":           15,      # multiplied by magnitude
     "surface_marker":     18,
+    "tiltmeter_marker":   80,
 }
 
 # ── Layer definitions (for sequential slides) ────────────────────────────────
@@ -122,6 +124,12 @@ LAYER_ORDER = [
         "layers": ["seismic", "infrasound", "das", "precip", "snotel", "streamflow"],
     },
     {
+        "id":    "tiltmeter",
+        "title": "Measuring ground deformation",
+        "desc":  "Paros borehole tiltmeter — Longmire, Mt. Rainier National Park",
+        "layers": ["seismic", "tiltmeter"],
+    },
+    {
         "id":    "earthquakes",
         "title": "What we detect — earthquakes",
         "desc":  "1,939 earthquakes in 2025 (mag −0.7 to 2.8)",
@@ -136,9 +144,9 @@ LAYER_ORDER = [
     {
         "id":    "all",
         "title": "The integrated digital twin",
-        "desc":  "6 sensor types · 2,540+ detections · 4,500+ channels",
+        "desc":  "7 sensor types · 2,540+ detections · 4,500+ channels",
         "layers": ["seismic", "infrasound", "das", "precip", "snotel",
-                   "streamflow", "earthquake", "surface"],
+                   "streamflow", "earthquake", "surface", "tiltmeter"],
     },
 ]
 

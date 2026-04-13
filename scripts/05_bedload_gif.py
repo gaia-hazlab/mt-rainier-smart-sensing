@@ -22,7 +22,7 @@ import matplotlib.dates as mdates
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from rainier_twin.config import (
+from rainier_sensing.config import (
     OUTPUT_DIR, DATA_DIR,
     BEDLOAD_START, BEDLOAD_END,
     BEDLOAD_STATION, BEDLOAD_WIN_S, BEDLOAD_STEP_S, BEDLOAD_GIF_FPS,

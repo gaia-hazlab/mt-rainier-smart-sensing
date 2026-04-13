@@ -8,27 +8,27 @@ and saves the basemap as a reusable PNG.
 import numpy as np
 import matplotlib.pyplot as plt
 
-from rainier_twin.config import (
+from rainier_sensing.config import (
     BBOX, DEM_FILE, RIVER_DIR, OUTPUT_DIR, DPI,
     SUMMIT_LAT, SUMMIT_LON, SUMMIT_ELEV_M, COLORS, FIG_WIDTH_IN,
 )
-from rainier_twin.dem import load_dem, make_shaded_relief
-from rainier_twin.plotting import (
-    setup_dark_style, create_map_figure, add_hillshade,
+from rainier_sensing.dem import load_dem, make_shaded_relief
+from rainier_sensing.plotting import (
+    setup_light_style, create_map_figure, add_hillshade,
     add_rivers, add_summit_label, add_attribution,
 )
 
 
 def main():
     print("02_make_basemap.py — Generating shaded relief + river network")
-    setup_dark_style()
+    setup_light_style()
 
     # ── Load DEM ─────────────────────────────────────────────────────────────
     if not DEM_FILE.exists():
         print(f"  ⚠ DEM not found at {DEM_FILE}. Run 01_fetch_data.py first.")
         print("  Generating a flat placeholder basemap instead.")
         fig, ax = create_map_figure(BBOX, width_in=FIG_WIDTH_IN, dpi=DPI)
-        ax.set_facecolor(COLORS["background"])
+        ax.set_facecolor("#E8E8E8")
         add_summit_label(ax, SUMMIT_LAT, SUMMIT_LON, elev_m=SUMMIT_ELEV_M)
         add_attribution(ax)
         out = OUTPUT_DIR / "basemap.png"
@@ -49,8 +49,8 @@ def main():
         azimuth=315,
         altitude=45,
         vert_exag=2.0,
-        cmap_name="Greys_r",
-        blend_mode="overlay",
+        cmap_name="Greys",
+        blend_mode="soft",
     )
 
     # ── Plot ─────────────────────────────────────────────────────────────────

@@ -123,6 +123,20 @@ def load_das_cable(das_dir: Path) -> pd.DataFrame:
     return df[["channel", "lat", "lon", "elev"]]
 
 
+def load_tiltmeter() -> pd.DataFrame:
+    """Return the Paros borehole tiltmeter location at Longmire (USGS CVO).
+
+    Coordinates from FDSN / PNSN station list (stations LON / LO2).
+    """
+    return pd.DataFrame([{
+        "station": "LON",
+        "network": "UW",
+        "name":    "Longmire tiltmeter",
+        "lat":     46.7506,
+        "lon":     -121.8096,
+    }])
+
+
 def load_das_road(das_dir: Path) -> pd.DataFrame:
     """Load Ashford-to-Paradise road GPS track."""
     path = das_dir / "Ashford-Paradise.csv"

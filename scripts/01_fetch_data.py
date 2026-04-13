@@ -13,7 +13,7 @@ import subprocess
 import shutil
 from pathlib import Path
 
-from rainier_twin.config import (
+from rainier_sensing.config import (
     BBOX, DATA_DIR, DEM_DIR, STATION_DIR, CATALOG_DIR,
     DAS_DIR, RIVER_DIR, DEM_FILE, CATALOG_REPO, DAS_REPO,
     DEM_RESOLUTION, DEM_CRS,
@@ -37,7 +37,7 @@ def clone_or_pull(repo_url: str, target_dir: Path) -> Path:
 
 def fetch_dem():
     """Download the DEM via py3dep."""
-    from rainier_twin.dem import fetch_dem_py3dep
+    from rainier_sensing.dem import fetch_dem_py3dep
     fetch_dem_py3dep(
         bbox=BBOX,
         resolution=DEM_RESOLUTION,

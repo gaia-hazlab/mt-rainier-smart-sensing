@@ -2,44 +2,45 @@
 """
 scripts/03_plot_layers.py — Generate sequential layer PNGs for the presentation.
 
-Each PNG adds one more sensor type, building from basemap to full digital twin.
+Each PNG adds one more sensor type, building from basemap to full sensor network.
 Reads the DEM/hillshade from 02 and overlays station data from 01.
 """
 import numpy as np
 import matplotlib.pyplot as plt
 
-from rainier_twin.config import (
+from rainier_sensing.config import (
     BBOX, DEM_FILE, RIVER_DIR, STATION_DIR, DAS_DIR,
     OUTPUT_DIR, DPI, FIG_WIDTH_IN,
     SUMMIT_LAT, SUMMIT_LON, SUMMIT_ELEV_M,
     SURFACE_EVENT_CSV, COLORS, SIZES, LAYER_ORDER,
 )
-from rainier_twin.dem import load_dem, make_shaded_relief
-from rainier_twin.stations import (
-    load_seismic_stations, load_infrasound_stations,
+from rainier_sensing.dem import load_dem, make_shaded_relief
+from rainier_sensing.stations import (
+    load_seismic_stations, load_nodal_stations, load_infrasound_stations,
     load_streamflow_stations, load_precip_stations,
     load_snotel_stations, load_earthquake_catalog,
     load_surface_events, load_das_cable, load_das_road,
+    load_tiltmeter,
 )
-from rainier_twin.plotting import (
-    setup_dark_style, create_map_figure, add_hillshade,
-    add_rivers, add_seismic, add_infrasound, add_das_cable,
+from rainier_sensing.plotting import (
+    setup_light_style, create_map_figure, add_hillshade,
+    add_rivers, add_seismic, add_nodal, add_infrasound, add_das_cable,
     add_precip, add_snotel, add_streamflow, add_earthquakes,
-    add_surface_events, add_summit_label, add_attribution,
+    add_surface_events, add_tiltmeter, add_summit_label, add_attribution,
     add_title_subtitle, build_legend,
 )
 
 
 def main():
     print("03_plot_layers.py — Generating sequential layer maps")
-    setup_dark_style()
+    setup_light_style()
 
-    # ── Load basemap data ────────────────────────────────────────────────────
+    # ── Load basemap data ────────────────────────────────────────────────────────
     rgb, extent = None, None
     if DEM_FILE.exists():
         print("  Loading DEM ...")
         elev, _, _, extent = load_dem(DEM_FILE)
-        rgb = make_shaded_relief(elev, cmap_name="Greys_r", blend_mode="overlay")
+        rgb = make_shaded_relief(elev, cmap_name="Greys", blend_mode="soft")
 
     # ── Load rivers ──────────────────────────────────────────────────────────
     rivers = None
@@ -53,10 +54,12 @@ def main():
     print("  Loading station data ...")
     data = {}
     data["seismic"]    = load_seismic_stations(STATION_DIR, bbox=BBOX)
+    data["nodal"]      = load_nodal_stations(STATION_DIR, bbox=BBOX)
     data["infrasound"] = load_infrasound_stations(STATION_DIR, bbox=BBOX)
     data["streamflow"] = load_streamflow_stations(STATION_DIR, bbox=BBOX)
     data["precip"]     = load_precip_stations(STATION_DIR, bbox=BBOX)
     data["snotel"]     = load_snotel_stations(STATION_DIR, bbox=BBOX)
+    data["tiltmeter"]  = load_tiltmeter()
 
     eq_geojson = STATION_DIR / "pnw_eq_catalog_2025.geojson"
     if eq_geojson.exists():
@@ -76,10 +79,12 @@ def main():
     if das_channels.exists():
         data["das_cable"] = load_das_cable(DAS_DIR)
         data["das_road"]  = load_das_road(DAS_DIR) if das_road_csv.exists() else None
+        data["das"]       = data["das_cable"]   # alias used by LAYER_ORDER guard
     else:
         print("  ⚠ DAS channel CSV not found")
         data["das_cable"] = None
         data["das_road"]  = None
+        data["das"]       = None
 
     for name, df in data.items():
         if df is not None:
@@ -89,6 +94,8 @@ def main():
     layer_plotters = {
         "seismic":    lambda ax: add_seismic(
             ax, data["seismic"], color=COLORS["seismic"], size=SIZES["seismic_marker"]),
+        "nodal":      lambda ax: add_nodal(
+            ax, data["nodal"], color=COLORS["nodal"], size=SIZES["nodal_marker"]),
         "infrasound": lambda ax: add_infrasound(
             ax, data["infrasound"], color=COLORS["infrasound"], size=SIZES["infrasound_marker"]),
         "das":        lambda ax: add_das_cable(
@@ -104,6 +111,8 @@ def main():
             ax, data["earthquake"], color=COLORS["earthquake"], scale=SIZES["eq_scale"]),
         "surface":    lambda ax: add_surface_events(
             ax, data["surface"], color=COLORS["surface"], size=SIZES["surface_marker"]),
+        "tiltmeter":  lambda ax: add_tiltmeter(
+            ax, data["tiltmeter"], color=COLORS["tiltmeter"], size=SIZES["tiltmeter_marker"]),
     }
 
     # ── Generate one PNG per layer step ──────────────────────────────────────
@@ -114,7 +123,7 @@ def main():
         if rgb is not None:
             add_hillshade(ax, rgb, extent)
         else:
-            ax.set_facecolor(COLORS["background"])
+            ax.set_facecolor("#E8E8E8")
 
         if rivers is not None:
             add_rivers(ax, rivers, color=COLORS["river"],
@@ -125,8 +134,7 @@ def main():
                 layer_plotters[layer_name](ax)
 
         add_summit_label(ax, SUMMIT_LAT, SUMMIT_LON, elev_m=SUMMIT_ELEV_M)
-        add_title_subtitle(ax, step["title"], step["desc"])
-        build_legend(ax, step["layers"])
+        build_legend(ax, step["layers"], dark_bg=False)
         add_attribution(ax)
 
         out = OUTPUT_DIR / f"layer_{i:02d}_{step['id']}.png"

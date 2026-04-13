@@ -13,11 +13,11 @@ import json
 import re
 from pathlib import Path
 
-from rainier_twin.config import (
+from rainier_sensing.config import (
     BBOX, STATION_DIR, DAS_DIR, OUTPUT_DIR, ROOT,
     SURFACE_EVENT_CSV,
 )
-from rainier_twin.stations import (
+from rainier_sensing.stations import (
     load_seismic_stations, load_infrasound_stations,
     load_streamflow_stations, load_precip_stations,
     load_snotel_stations, load_earthquake_catalog,
@@ -108,14 +108,14 @@ def generate_html(data: dict, output_path: Path):
         print("  Template not found — writing minimal placeholder HTML")
         html = f"""<!DOCTYPE html>
 <html><head><meta charset="UTF-8">
-<title>Mt. Rainier Digital Twin — Interactive Map</title>
+<title>Mt. Rainier Smart Sensing — Interactive Map</title>
 <style>
 body{{font-family:sans-serif;background:#1e1e1c;color:#e0ded6;
       display:flex;justify-content:center;padding:20px}}
 .info{{max-width:600px;text-align:center}}
 </style></head><body>
 <div class="info">
-<h1>Mt. Rainier Multi-Sensor Digital Twin</h1>
+<h1>Mt. Rainier Multi-Sensor Smart Sensing</h1>
 <p>Data payload generated: {len(data.get("seis",[]))} seismic stations,
 {len(data.get("infra",[]))} infrasound sensors,
 {len(data.get("das",[]))} DAS points,
